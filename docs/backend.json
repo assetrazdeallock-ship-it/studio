@@ -45,6 +45,114 @@
         "email",
         "createdAt"
       ]
+    },
+    "VerificationReport": {
+      "title": "Verification Report",
+      "description": "Stores the results of a property verification check.",
+      "type": "object",
+      "properties": {
+        "verificationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who requested the verification."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "propertyDetails": {
+          "type": "object",
+          "properties": {
+            "titleNumber": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "tenure": {
+              "type": "string"
+            }
+          }
+        },
+        "ownership": {
+          "type": "object",
+          "properties": {
+            "proprietors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "ownershipType": {
+              "type": "string"
+            },
+            "registrationDate": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "pricePaidHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "price": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "companyDetails": {
+          "type": "object",
+          "properties": {
+            "companyName": {
+              "type": "string"
+            },
+            "companyNumber": {
+              "type": "string"
+            },
+            "directors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "warning",
+                  "critical"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "verificationId",
+        "userId",
+        "timestamp",
+        "propertyDetails",
+        "ownership"
+      ]
     }
   },
   "auth": {
@@ -58,6 +166,12 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Stores public information about a user."
+    },
+    "/verificationReports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/VerificationReport"
+      },
+      "description": "Stores detailed verification reports for properties."
     }
   }
 }
