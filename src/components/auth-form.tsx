@@ -21,7 +21,6 @@ import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "./ui/alert";
 import { useAuth, useFirestore } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { checkSubscriptionStatus } from "@/ai/flows/check-subscription-status";
 
 const formSchema = z.object({
   name: z.string().optional(),
@@ -56,13 +55,7 @@ export function AuthForm() {
   });
 
   const handleSuccessfulAuth = async (userId: string) => {
-    const subStatus = await checkSubscriptionStatus({ userId });
-
-    if (subStatus.action === 'REDIRECT_TO_PRICING') {
-      router.push('/payment');
-    } else {
-      router.push('/verify');
-    }
+    router.push('/verify');
   };
 
   const handleSignIn = async (values: FormSchema) => {
