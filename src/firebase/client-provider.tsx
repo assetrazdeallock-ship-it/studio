@@ -1,6 +1,6 @@
-// src/firebase/client-provider.tsx
 'use client';
 
+import { initializeFirebase } from '.';
 import { FirebaseProvider } from './provider';
 
 // This provider is a client component that wraps the main FirebaseProvider.
@@ -10,5 +10,6 @@ export function FirebaseClientProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const firebase = initializeFirebase();
   return <FirebaseProvider>{children}</FirebaseProvider>;
 }

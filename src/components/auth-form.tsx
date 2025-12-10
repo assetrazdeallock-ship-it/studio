@@ -35,8 +35,7 @@ export function AuthForm() {
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [authType, setAuthType] = useState<'login' | 'signup'>('signup');
-  const auth = useAuth();
-  const firestore = useFirestore();
+  const { auth, firestore } = useFirebase();
 
   useEffect(() => {
     const type = searchParams.get('type');
@@ -109,6 +108,7 @@ export function AuthForm() {
         setError("This email is already in use. Please sign in.");
         setAuthType('login');
       } else {
+        console.error(e);
         setError("An unexpected error occurred during sign-up. Please try again.");
       }
     }
