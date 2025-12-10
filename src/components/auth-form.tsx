@@ -19,7 +19,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { useState, useEffect } from "react";
 import { Alert, AlertDescription } from "./ui/alert";
-import { useAuth, useFirestore } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 const formSchema = z.object({
