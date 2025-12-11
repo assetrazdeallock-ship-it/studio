@@ -22,7 +22,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { AssetrazLogo } from "./assetraz-logo";
 
 const navLinks = [
@@ -37,7 +37,7 @@ const navLinks = [
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, loading } = useUser();
-  const auth = useAuth();
+  const { auth } = useFirebase();
   const router = useRouter();
 
   const handleLogout = async () => {
