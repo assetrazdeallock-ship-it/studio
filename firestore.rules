@@ -1,0 +1,228 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All data,
+ * including websites, pages, components, and assets, is stored in a hierarchical
+ * structure nested under the user who created it. This ensures that users can only
+ * ever access their own data.
+ *
+ * Data Structure: The entire data model is rooted at the `/users/{userId}`
+ * collection. All other data entities are organized into subcollections under this
+ * path (e.g., `/users/{userId}/websites/{websiteId}/...`). This path-based nesting
+ * is the primary mechanism for enforcing security.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: All operations (read and write) are restricted to the
+ *   authenticated user whose UID matches the `{userId}` in the document path.
+ * - No Public Data: There are no publicly readable collections. A user must be
+ *   signed in to access any data, and even then, only their own.
+ * - No User Listing: The top-level `/users` collection is not listable, preventing
+ *   the enumeration of all users in the system.
+ * - Path-Based Authorization: The rules rely entirely on the document path for
+ *   authorization, which is highly performant as it avoids extra database reads
+*    (`get()` calls) to check for ownership.
+ * - Relational Integrity: On creation, documents must contain an ID field that
+ *   links them to their parent in the hierarchy (e.g., a Page document must have
+ *   a `websiteId` that matches its parent's ID). These relational fields are
+ *   enforced as immutable to prevent documents from being moved between owners.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+
+    /**
+     * Verifies that a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Verifies that the currently authenticated user's UID matches the
+     * provided userId, typically from a document path.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies ownership for an existing document. Used for update and delete
+     * operations to ensure the target document exists before the operation.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // ------------------------------------------------------------------------
+    // User Profile Validation
+    // ------------------------------------------------------------------------
+
+    /**
+     * Validates that a new User document contains an `id` field that matches
+     * the document's ID and the creator's auth UID.
+     */
+    function hasValidUserData(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * Ensures the core `id` field of a User document is immutable on update.
+     */
+    function isUserDataImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    // ------------------------------------------------------------------------
+    // Website Validation
+    // ------------------------------------------------------------------------
+
+    /**
+     * Validates that a new Website document is correctly linked to its owner via the `userId` field.
+     */
+    function hasValidWebsiteData(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * Ensures the `userId` linking a Website to its owner is immutable.
+     */
+    function isWebsiteDataImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Page Validation
+    // ------------------------------------------------------------------------
+
+    /**
+     * Validates that a new Page document is correctly linked to its parent Website.
+     */
+    function hasValidPageData(websiteId) {
+      return request.resource.data.websiteId == websiteId;
+    }
+
+    /**
+     * Ensures the `websiteId` linking a Page to its parent is immutable.
+     */
+    function isPageDataImmutable() {
+      return request.resource.data.websiteId == resource.data.websiteId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Component Validation
+    // ------------------------------------------------------------------------
+
+    /**
+     * Validates that a new Component document is correctly linked to its parent Page.
+     */
+    function hasValidComponentData(pageId) {
+      return request.resource.data.pageId == pageId;
+    }
+
+    /**
+     * Ensures the `pageId` linking a Component to its parent is immutable.
+     */
+    function isComponentDataImmutable() {
+      return request.resource.data.pageId == resource.data.pageId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Asset Validation
+    // ------------------------------------------------------------------------
+
+    /**
+     * Validates that a new Asset document is correctly linked to its parent Website.
+     */
+    function hasValidAssetData(websiteId) {
+      return request.resource.data.websiteId == websiteId;
+    }
+
+    /**
+     * Ensures the `websiteId` linking an Asset to its parent is immutable.
+     */
+    function isAssetDataImmutable() {
+      return request.resource.data.websiteId == resource.data.websiteId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Rule Definitions
+    // ------------------------------------------------------------------------
+
+    /**
+     * @description Users can create, read, and update their own profile document. Deletion is disallowed.
+     * @path /users/{userId}
+     * @allow (get) A signed-in user with auth.uid=`user_abc` requests `/users/user_abc`.
+     * @allow (create) A new user with auth.uid=`user_abc` creates `/users/user_abc`.
+     * @deny (get) A user with auth.uid=`user_xyz` requests `/users/user_abc`.
+     * @deny (list) No user can list the `/users` collection.
+     * @principle Restricts access to a user's own data tree and allows self-creation of a profile.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserData(userId);
+      allow update: if isExistingOwner(userId) && isUserDataImmutable();
+      allow delete: if false;
+
+      /**
+       * @description A user can manage the websites they own.
+       * @path /users/{userId}/websites/{websiteId}
+       * @allow (create) User `user_abc` creates a website in `/users/user_abc/websites/`.
+       * @allow (list) User `user_abc` lists all websites in `/users/user_abc/websites/`.
+       * @deny (get) User `user_xyz` attempts to read `/users/user_abc/websites/web_123`.
+       * @deny (delete) User `user_xyz` attempts to delete `/users/user_abc/websites/web_123`.
+       * @principle Enforces document ownership for all operations based on the nested path.
+       */
+      match /websites/{websiteId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidWebsiteData(userId);
+        allow update: if isExistingOwner(userId) && isWebsiteDataImmutable();
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description A user can manage pages within a website they own.
+         * @path /users/{userId}/websites/{websiteId}/pages/{pageId}
+         * @allow (get) User `user_abc` reads a page at `/users/user_abc/websites/web_123/pages/page_456`.
+         * @deny (create) User `user_xyz` attempts to create a page in `/users/user_abc/websites/web_123/pages/`.
+         * @principle Access is inherited from the parent path; only the website owner can manage pages.
+         */
+        match /pages/{pageId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && hasValidPageData(websiteId);
+          allow update: if isExistingOwner(userId) && isPageDataImmutable();
+          allow delete: if isExistingOwner(userId);
+
+          /**
+           * @description A user can manage components within a page they own.
+           * @path /users/{userId}/websites/{websiteId}/pages/{pageId}/components/{componentId}
+           * @allow (get) User `user_abc` reads a component at `/users/.../pages/page_456/components/comp_789`.
+           * @deny (update) User `user_xyz` attempts to update a component in `/users/user_abc/.../`.
+           * @principle Access is inherited from the parent path; only the page owner can manage components.
+           */
+          match /components/{componentId} {
+            allow get, list: if isOwner(userId);
+            allow create: if isOwner(userId) && hasValidComponentData(pageId);
+            allow update: if isExistingOwner(userId) && isComponentDataImmutable();
+            allow delete: if isExistingOwner(userId);
+          }
+        }
+
+        /**
+         * @description A user can manage assets (images, fonts) for a website they own.
+         * @path /users/{userId}/websites/{websiteId}/assets/{assetId}
+         * @allow (list) User `user_abc` lists assets at `/users/user_abc/websites/web_123/assets/`.
+         * @deny (create) User `user_xyz` attempts to upload an asset to `/users/user_abc/websites/web_123/assets/`.
+         * @principle Access is inherited from the parent path; only the website owner can manage assets.
+         */
+        match /assets/{assetId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && hasValidAssetData(websiteId);
+          allow update: if isExistingOwner(userId) && isAssetDataImmutable();
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+  }
+}
