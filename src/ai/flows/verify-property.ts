@@ -85,8 +85,6 @@ const verifyPropertyFlow = ai.defineFlow(
     outputSchema: VerifyPropertyOutputSchema,
   },
   async (input) => {
-    // Simulate an API call delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
     
     const verificationId = `VER-${Date.now()}`;
     const timestamp = new Date().toISOString();
