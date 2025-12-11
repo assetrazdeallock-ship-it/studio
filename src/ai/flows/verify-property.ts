@@ -149,8 +149,11 @@ const verifyPropertyFlow = ai.defineFlow(
 
     // Save the report to Firestore
     const { firestore } = initializeFirebase();
-    const reportRef = doc(firestore, 'users', input.userId, 'verificationReports', verificationId);
-    await setDoc(reportRef, { ...mockReport, serverTimestamp: serverTimestamp() });
+    if (firestore) {
+        const reportRef = doc(firestore, 'users', input.userId, 'verificationReports', verificationId);
+        await setDoc(reportRef, { ...mockReport, serverTimestamp: serverTimestamp() });
+    }
+
 
     return mockReport;
   }
