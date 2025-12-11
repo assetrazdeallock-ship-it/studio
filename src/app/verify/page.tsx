@@ -7,7 +7,7 @@ import { useState, Suspense } from "react";
 import { VerifyPropertyOutput } from "@/ai/flows/verify-property";
 import { VerificationReport } from "@/components/verification-report";
 import { Button } from "@/components/ui/button";
-import { Download, Upload, Share2, AlertTriangle } from "lucide-react";
+import { Download, Share2, AlertTriangle } from "lucide-react";
 import dynamic from "next/dynamic";
 
 const DownloadDialog = dynamic(() => import('@/components/download-dialog').then(mod => mod.DownloadDialog));
