@@ -12,9 +12,12 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { initializeFirebase } from '@/firebase';
+import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 // Input Schema
 const VerifyPropertyInputSchema = z.object({
+  userId: z.string().describe("The user's unique ID."),
   propertyIdentifier: z.string().describe('The property identifier, which can be a title number, postcode, or full address.'),
   identifierType: z.enum(['title', 'postcode', 'address']).describe('The type of the property identifier.'),
   checks: z.object({
@@ -29,6 +32,7 @@ export type VerifyPropertyInput = z.infer<typeof VerifyPropertyInputSchema>;
 const VerifyPropertyOutputSchema = z.object({
   verificationId: z.string().describe('A unique ID for this verification transaction.'),
   timestamp: z.string().describe('The ISO 8601 timestamp of when the verification was completed.'),
+  userId: z.string().describe("The ID of the user who requested the verification."),
   propertyDetails: z.object({
     titleNumber: z.string().describe('The official Land Registry title number.'),
     address: z.string().describe('The full address of the property.'),
@@ -74,8 +78,6 @@ export async function verifyProperty(input: VerifyPropertyInput): Promise<Verify
 
 
 // This is the Genkit flow that defines the business logic.
-// For now, it returns mock data. In a real application, this flow
-// would call external APIs (e.g., UK Land Registry, Companies House).
 const verifyPropertyFlow = ai.defineFlow(
   {
     name: 'verifyPropertyFlow',
@@ -85,6 +87,9 @@ const verifyPropertyFlow = ai.defineFlow(
   async (input) => {
     // Simulate an API call delay
     await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    const verificationId = `VER-${Date.now()}`;
+    const timestamp = new Date().toISOString();
 
     const isCompany = input.propertyIdentifier.toLowerCase().includes('company') || input.propertyIdentifier.toLowerCase().includes('ltd');
     const isLeasehold = input.propertyIdentifier.toLowerCase().includes('flat') || input.propertyIdentifier.toLowerCase().includes('apartment');
@@ -92,8 +97,9 @@ const verifyPropertyFlow = ai.defineFlow(
 
     // MOCK DATA: In a real app, this would be fetched from official sources.
     const mockReport: VerifyPropertyOutput = {
-      verificationId: `VER-${Date.now()}`,
-      timestamp: new Date().toISOString(),
+      verificationId,
+      timestamp,
+      userId: input.userId,
       propertyDetails: {
         titleNumber: input.identifierType === 'title' ? input.propertyIdentifier.toUpperCase() : `DN${Math.floor(Math.random() * 900000) + 100000}`,
         address: input.identifierType === 'address' ? input.propertyIdentifier : '123 Example Street, London, SW1A 1AA',
@@ -141,6 +147,10 @@ const verifyPropertyFlow = ai.defineFlow(
         })
     }
 
+    // Save the report to Firestore
+    const { firestore } = initializeFirebase();
+    const reportRef = doc(firestore, 'users', input.userId, 'verificationReports', verificationId);
+    await setDoc(reportRef, { ...mockReport, serverTimestamp: serverTimestamp() });
 
     return mockReport;
   }

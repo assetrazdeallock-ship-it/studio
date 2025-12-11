@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -16,16 +17,10 @@ export function Dashboard() {
             </div>
             <div className="flex items-center gap-4 mt-4 sm:mt-0">
                 <Button>View All Results</Button>
-                <p className="text-sm text-muted-foreground hidden md:block">
-                    Last updated: 25 Nov 2025, 10:30 pm
-                </p>
             </div>
         </div>
         <StatsCards />
         <RecentActivity />
-        <p className="text-sm text-muted-foreground text-center mt-4 md:hidden">
-            Last updated: 25 Nov 2025, 10:30 pm
-        </p>
     </div>
   );
 }

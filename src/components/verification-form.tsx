@@ -103,6 +103,7 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
     }
 
     const input: VerifyPropertyInput = {
+      userId: user.uid,
       propertyIdentifier: propertyIdentifier,
       identifierType: values.verificationMethod,
       checks: {
