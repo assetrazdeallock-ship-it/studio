@@ -160,46 +160,46 @@ export default function VerifyPage() {
   const handleDownload = () => {
     if (!report) return;
 
-    let reportText = \`ASSETRAZ UK - Verification Report\n\`;
-    reportText += \`====================================\n\n\`;
-    reportText += \`Report ID: \${report.verificationId}\n\`;
-    reportText += \`Timestamp: \${new Date(report.timestamp).toLocaleString()}\n\n\`;
+    let reportText = \`ASSETRAZ UK - Verification Report\\n\`;
+    reportText += \`====================================\\n\\n\`;
+    reportText += \`Report ID: \${report.verificationId}\\n\`;
+    reportText += \`Timestamp: \${new Date(report.timestamp).toLocaleString()}\\n\\n\`;
 
-    reportText += \`--- Property Details ---\n\`;
-    reportText += \`Title Number: \${report.propertyDetails.titleNumber}\n\`;
-    reportText += \`Address: \${report.propertyDetails.address}\n\`;
-    reportText += \`Tenure: \${report.propertyDetails.tenure}\n\n\`;
+    reportText += \`--- Property Details ---\\n\`;
+    reportText += \`Title Number: \${report.propertyDetails.titleNumber}\\n\`;
+    reportText += \`Address: \${report.propertyDetails.address}\\n\`;
+    reportText += \`Tenure: \${report.propertyDetails.tenure}\\n\\n\`;
 
-    reportText += \`--- Ownership ---\n\`;
-    reportText += \`Ownership Type: \${report.ownership.ownershipType}\n\`;
-    reportText += \`Proprietors:\n\`;
+    reportText += \`--- Ownership ---\\n\`;
+    reportText += \`Ownership Type: \${report.ownership.ownershipType}\\n\`;
+    reportText += \`Proprietors:\\n\`;
     report.ownership.proprietors.forEach(p => {
-      reportText += \`  - \${p}\n\`;
+      reportText += \`  - \${p}\\n\`;
     });
-    reportText += \`\n\`;
+    reportText += \`\\n\`;
 
     if (report.companyDetails) {
-      reportText += \`--- Company Details ---\n\`;
-      reportText += \`Company Name: \${report.companyDetails.companyName}\n\`;
-      reportText += \`Company Number: \${report.companyDetails.companyNumber}\n\`;
-      reportText += \`Directors:\n\`;
+      reportText += \`--- Company Details ---\\n\`;
+      reportText += \`Company Name: \${report.companyDetails.companyName}\\n\`;
+      reportText += \`Company Number: \${report.companyDetails.companyNumber}\\n\`;
+      reportText += \`Directors:\\n\`;
       report.companyDetails.directors.forEach(d => {
-        reportText += \`  - \${d}\n\`;
+        reportText += \`  - \${d}\\n\`;
       });
-      reportText += \`\n\`;
+      reportText += \`\\n\`;
     }
 
     if (report.pricePaidHistory && report.pricePaidHistory.length > 0) {
-      reportText += \`--- Price Paid History ---\n\`;
+      reportText += \`--- Price Paid History ---\\n\`;
       report.pricePaidHistory.forEach(h => {
-        reportText += \`Date: \${new Date(h.date).toLocaleDateString()}, Price: \${h.price}\n\`;
+        reportText += \`Date: \${new Date(h.date).toLocaleDateString()}, Price: \${h.price}\\n\`;
       });
-      reportText += \`\n\`;
+      reportText += \`\\n\`;
     }
 
-    reportText += \`--- Alerts & Notices ---\n\`;
+    reportText += \`--- Alerts & Notices ---\\n\`;
     report.alerts.forEach(a => {
-      reportText += \`[\${a.level.toUpperCase()}] \${a.message}\n\`;
+      reportText += \`[\${a.level.toUpperCase()}] \${a.message}\\n\`;
     });
     
     const blob = new Blob([reportText], { type: 'text/plain' });
@@ -1449,14 +1449,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { useUser } from "@/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { AssetrazLogo } from "./assetraz-logo";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/verify", label: "Verify Property" },
   { href: "/features", label: "Features" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/payment", label: "Payment" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
@@ -1464,7 +1464,7 @@ const navLinks = [
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, loading } = useUser();
-  const auth = useAuth();
+  const { auth } = useFirebase();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -1482,7 +1482,7 @@ export function Header() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-20">
           <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5" prefetch={false}>
                 <AssetrazLogo />
               <div>
                 <span className="text-xl font-bold text-foreground">ASSETRAZ UK</span>
@@ -1492,7 +1492,7 @@ export function Header() {
           </div>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-foreground">
             {navLinks.map((link) => (
-               <Link key={link.href} href={link.href} className="flex items-center gap-1 hover:text-primary transition-colors">
+               <Link key={link.href} href={link.href} className="flex items-center gap-1 hover:text-primary transition-colors" prefetch={false}>
                 {link.label}
               </Link>
             ))}
@@ -1541,10 +1541,10 @@ export function Header() {
                 ) : (
                     <>
                         <Button variant="ghost" asChild>
-                            <Link href="/auth?type=login">Login</Link>
+                            <Link href="/auth?type=login" prefetch={false}>Login</Link>
                         </Button>
                         <Button asChild>
-                            <Link href="/auth?type=signup">Sign Up</Link>
+                            <Link href="/auth?type=signup" prefetch={false}>Sign Up</Link>
                         </Button>
                     </>
                 )}
@@ -1567,7 +1567,7 @@ export function Header() {
                 </SheetHeader>
                  <nav className="flex flex-col gap-4 text-lg font-medium">
                     {navLinks.map((link) => (
-                      <Link key={link.href} href={link.href} className="flex items-center gap-2 hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)}>
+                      <Link key={link.href} href={link.href} className="flex items-center gap-2 hover:text-primary transition-colors" onClick={() => setIsMenuOpen(false)} prefetch={false}>
                         {link.label}
                       </Link>
                     ))}
@@ -1587,10 +1587,10 @@ export function Header() {
                     ) : (
                         <div className="flex gap-2">
                             <Button variant="ghost" asChild className="w-full">
-                                <Link href="/auth?type=login" onClick={() => setIsMenuOpen(false)}>Login</Link>
+                                <Link href="/auth?type=login" onClick={() => setIsMenuOpen(false)} prefetch={false}>Login</Link>
                             </Button>
                             <Button asChild className="w-full">
-                                <Link href="/auth?type=signup" onClick={() => setIsMenuOpen(false)}>Sign Up</Link>
+                                <Link href="/auth?type=signup" onClick={() => setIsMenuOpen(false)} prefetch={false}>Sign Up</Link>
                             </Button>
                         </div>
                     )}
@@ -1618,7 +1618,7 @@ export function Hero() {
 
   return (
     <section className="relative bg-gradient-to-br from-[#2A3E90] to-[#6042A4] py-12 md:py-16 overflow-hidden">
-        <div className="absolute inset-0 bg-[url(/grid.svg)] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))]"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(#ffffff33_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)]"></div>
       <div className="container mx-auto px-4 relative">
         <div className="grid md:grid-cols-2 gap-12 items-center">
             <div className="text-center md:text-left">
@@ -1911,7 +1911,7 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
         description: \`Your status is: \${subStatus.status}. Please upgrade your plan.\`,
         variant: "destructive",
       });
-      router.push('/pricing');
+      router.push('/payment');
       setIsLoading(false);
       return;
     }
@@ -2163,178 +2163,106 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
               { name: 'verification-report.tsx', content: `'use client';
 
 import { VerifyPropertyOutput } from "@/ai/flows/verify-property";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, BadgeCheck, Building, Calendar, Download, FileText, Home, Landmark, List, Siren, User, Users } from "lucide-react";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BadgeCheck } from "lucide-react";
+import { TrustScoreAnalysis } from "./trust-score-analysis";
+import { PricePaidHistory } from "./price-paid-history";
+import { BlockchainCertificate } from "./blockchain-certificate";
 
 type VerificationReportProps = {
   report: VerifyPropertyOutput;
 };
 
-const getAlertIcon = (level: 'info' | 'warning' | 'critical') => {
-  switch (level) {
-    case 'info':
-      return <BadgeCheck className="h-5 w-5 text-blue-500" />;
-    case 'warning':
-      return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
-    case 'critical':
-      return <Siren className="h-5 w-5 text-red-500" />;
-  }
+const InfoBlock = ({ label, value }: { label: string; value: React.ReactNode }) => {
+    if (!value) return null;
+    return (
+        <div className="bg-secondary/50 p-4 rounded-lg">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="font-semibold text-foreground">{value}</p>
+        </div>
+    );
 };
 
-
 export function VerificationReport({ report }: VerificationReportProps) {
-
+  const registrationDate = report.ownership.registrationDate
+    ? new Date(report.ownership.registrationDate).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : null;
+    
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-       <Card className="shadow-lg">
-        <CardHeader>
-          <div className="flex items-center gap-4">
-             <FileText className="w-8 h-8 text-primary" />
-            <div>
-              <CardTitle>Verification Summary</CardTitle>
-              <CardDescription>
-                Report ID: {report.verificationId}
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+        {/* Verified Banner */}
+        <div className="bg-green-600 text-white rounded-lg p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center shadow-lg">
+            <div className="flex items-center gap-3">
+                <BadgeCheck className="w-8 h-8" />
                 <div>
-                    <p className="text-muted-foreground">Generated</p>
-                    <p className="font-semibold">{new Date(report.timestamp).toLocaleString()}</p>
-                </div>
-                 <div>
-                    <p className="text-muted-foreground">Title Number</p>
-                    <p className="font-semibold">{report.propertyDetails.titleNumber}</p>
-                </div>
-                 <div>
-                    <p className="text-muted-foreground">Tenure</p>
-                    <p className="font-semibold">{report.propertyDetails.tenure}</p>
+                    <h2 className="font-bold text-xl">Property Verified</h2>
+                    <p className="text-sm opacity-90">Verification ID: {report.verificationId}</p>
                 </div>
             </div>
-            <Separator className="my-4" />
-            <div className="text-sm">
-                 <p className="text-muted-foreground">Address</p>
-                 <p className="font-semibold">{report.propertyDetails.address}</p>
+             <div className="text-sm mt-2 sm:mt-0 sm:text-right">
+                <p className="font-semibold">Verified on</p>
+                <p className="opacity-90">{new Date(report.timestamp).toLocaleString('en-GB')}</p>
             </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      <Card className="shadow-lg">
-        <CardHeader>
-            <div className="flex items-center gap-4">
-                <Users className="w-8 h-8 text-primary" />
-                <div>
-                    <CardTitle>Ownership Details</CardTitle>
-                    <CardDescription>
-                        Registered proprietors of the property.
-                    </CardDescription>
-                </div>
-            </div>
-        </CardHeader>
-        <CardContent>
-           <p className="text-sm text-muted-foreground mb-1">Ownership Type</p>
-           <p className="font-semibold mb-4">{report.ownership.ownershipType}</p>
-           <p className="text-sm text-muted-foreground mb-2">Proprietors</p>
-           <ul className="space-y-2">
-            {report.ownership.proprietors.map((p, i) => (
-                <li key={i} className="flex items-center gap-2 font-semibold">
-                    <User className="w-4 h-4 text-muted-foreground" />
-                    {p}
-                </li>
-            ))}
-           </ul>
-        </CardContent>
-      </Card>
-      
-      {report.companyDetails && (
+        {/* Property Information */}
         <Card className="shadow-lg">
-          <CardHeader>
-             <div className="flex items-center gap-4">
-                <Building className="w-8 h-8 text-primary" />
-                <div>
-                    <CardTitle>Company Details</CardTitle>
-                    <CardDescription>
-                        Information on the owning company.
-                    </CardDescription>
+            <CardHeader>
+                <CardTitle>Property Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                    <InfoBlock label="Title Number" value={report.propertyDetails.titleNumber} />
+                    <InfoBlock label="Tenure Type" value={report.propertyDetails.tenure} />
                 </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-             <div>
-                <p className="text-muted-foreground">Company Name</p>
-                <p className="font-semibold">{report.companyDetails.companyName}</p>
-              </div>
-               <div>
-                <p className="text-sm text-muted-foreground">Company Number</p>
-                <p className="font-semibold">{report.companyDetails.companyNumber}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Directors</p>
-                <ul className="list-disc list-inside font-semibold">
-                    {report.companyDetails.directors.map(d => <li key={d}>{d}</li>)}
-                </ul>
-              </div>
-          </CardContent>
+                <InfoBlock label="Property Address" value={report.propertyDetails.address} />
+            </CardContent>
         </Card>
-      )}
 
-      {report.pricePaidHistory && report.pricePaidHistory.length > 0 && (
-        <Card className="shadow-lg">
-          <CardHeader>
-             <div className="flex items-center gap-4">
-                <Landmark className="w-8 h-8 text-primary" />
-                <div>
-                    <CardTitle>Price Paid History</CardTitle>
-                    <CardDescription>
-                        Historical sales data for the property.
-                    </CardDescription>
-                </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-3">
-              {report.pricePaidHistory.map((h, i) => (
-                <li key={i} className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-semibold">{h.price}</span>
+        {/* Current Ownership */}
+         <Card className="shadow-lg">
+            <CardHeader>
+                <CardTitle>Current Ownership</CardTitle>
+            </CardHeader>
+            <CardContent>
+                 <div className="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-lg">
+                    <div className="grid sm:grid-cols-2 gap-4 mb-4">
+                        {report.ownership.proprietors && report.ownership.proprietors.length > 0 && (
+                             <div>
+                                <p className="text-sm text-muted-foreground">Registered Proprietor</p>
+                                <p className="font-bold text-lg text-foreground">{report.ownership.proprietors[0]}</p>
+                            </div>
+                        )}
+                         {registrationDate && (
+                            <div>
+                                <p className="text-sm text-muted-foreground">Registration Date</p>
+                                <p className="font-bold text-lg text-foreground">{registrationDate}</p>
+                            </div>
+                         )}
                     </div>
-                    <span className="text-muted-foreground text-sm">{new Date(h.date).toLocaleDateString()}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
+                    {/* This part seems to duplicate the main property address, assuming it's the proprietor address */}
+                    <div>
+                        <p className="text-sm text-muted-foreground">Proprietor Address</p>
+                        <p className="font-semibold text-foreground">{report.propertyDetails.address}</p>
+                    </div>
+                </div>
+            </CardContent>
         </Card>
-      )}
+        
+         {/* Trust Score Analysis */}
+        <TrustScoreAnalysis />
+        
+        {/* Price Paid History */}
+        {report.pricePaidHistory && report.pricePaidHistory.length > 0 && (
+          <PricePaidHistory history={report.pricePaidHistory} />
+        )}
 
-       <Card className="shadow-lg">
-        <CardHeader>
-             <div className="flex items-center gap-4">
-                <Siren className="w-8 h-8 text-primary" />
-                <div>
-                    <CardTitle>Alerts & Notices</CardTitle>
-                    <CardDescription>
-                        Important notices found during verification.
-                    </CardDescription>
-                </div>
-            </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {report.alerts.map((alert, index) => (
-            <div key={index} className="flex items-start gap-4 p-4 bg-secondary/50 rounded-lg">
-                <div className="flex-shrink-0">{getAlertIcon(alert.level)}</div>
-                <div>
-                    <p className="font-semibold">{alert.message}</p>
-                </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+        {/* Blockchain Certificate */}
+        <BlockchainCertificate />
     </div>
   );
 }
@@ -2466,7 +2394,7 @@ function FileItem({ name, content, path }: { name: string; content: string; path
 
 function DirectoryView({ directory, path }: { directory: Directory; path: string }) {
   const [isOpen, setIsOpen] = useState(directory.name === 'src');
-  const currentPath = path === 'root' ? directory.name : \`\${path}/\${directory.name}\`;
+  const currentPath = path === 'root' ? directory.name : `${path}/${directory.name}`;
   
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
