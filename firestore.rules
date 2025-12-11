@@ -64,14 +64,30 @@ service cloud.firestore {
      * the document's ID and the creator's auth UID.
      */
     function hasValidUserData(userId) {
-      return request.resource.data.id == userId;
+      return request.resource.data.uid == userId;
     }
 
     /**
      * Ensures the core `id` field of a User document is immutable on update.
      */
     function isUserDataImmutable() {
-      return request.resource.data.id == resource.data.id;
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    // ------------------------------------------------------------------------
+    // Verification Report Validation
+    // ------------------------------------------------------------------------
+    /**
+     * Validates that a new VerificationReport document is correctly linked to its owner.
+     */
+    function hasValidReportData(userId) {
+      return request.resource.data.userId == userId;
+    }
+    /**
+     * Ensures the userId linking a report to its owner is immutable.
+     */
+    function isReportDataImmutable() {
+      return request.resource.data.userId == resource.data.userId;
     }
 
     // ------------------------------------------------------------------------
@@ -166,6 +182,21 @@ service cloud.firestore {
       allow update: if isExistingOwner(userId) && isUserDataImmutable();
       allow delete: if false;
 
+      /**
+       * @description A user can manage their own verification reports.
+       * @path /users/{userId}/verificationReports/{reportId}
+       * @allow (create) User `user_abc` creates a report in `/users/user_abc/verificationReports/`.
+       * @allow (list) User `user_abc` lists all reports in `/users/user_abc/verificationReports/`.
+       * @deny (get) User `user_xyz` attempts to read `/users/user_abc/verificationReports/report_123`.
+       * @principle Enforces document ownership for all operations based on the nested path.
+       */
+      match /verificationReports/{reportId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidReportData(userId);
+        allow update: if isExistingOwner(userId) && isReportDataImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+      
       /**
        * @description A user can manage the websites they own.
        * @path /users/{userId}/websites/{websiteId}
