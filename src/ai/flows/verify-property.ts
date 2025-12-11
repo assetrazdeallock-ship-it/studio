@@ -13,7 +13,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { initializeFirebase } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 // Input Schema
 const VerifyPropertyInputSchema = z.object({
@@ -85,6 +85,20 @@ const verifyPropertyFlow = ai.defineFlow(
     outputSchema: VerifyPropertyOutputSchema,
   },
   async (input) => {
+    const { firestore } = initializeFirebase();
+    const userDocRef = doc(firestore, 'users', input.userId);
+    const userDoc = await getDoc(userDocRef);
+
+    if (!userDoc.exists() || !userDoc.data()?.isSubscribed) {
+      throw new Error('SUBSCRIPTION_REQUIRED');
+    }
+
+    const userData = userDoc.data();
+    const { subscriptionExpiry } = userData;
+
+    if (subscriptionExpiry && subscriptionExpiry.toDate() < new Date()) {
+      throw new Error('SUBSCRIPTION_EXPIRED');
+    }
     
     const verificationId = `VER-${Date.now()}`;
     const timestamp = new Date().toISOString();
@@ -146,13 +160,13 @@ const verifyPropertyFlow = ai.defineFlow(
     }
 
     // Save the report to Firestore
-    const { firestore } = initializeFirebase();
     if (firestore) {
         const reportRef = doc(firestore, 'users', input.userId, 'verificationReports', verificationId);
         await setDoc(reportRef, { ...mockReport, serverTimestamp: serverTimestamp() });
     }
 
-
     return mockReport;
   }
 );
+
+    

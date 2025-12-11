@@ -22,7 +22,6 @@ import { VerifyPropertyInput, VerifyPropertyOutput, verifyProperty } from "@/ai/
 import { Loader2 } from "lucide-react";
 import { useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
-import { checkSubscriptionStatus } from "@/ai/flows/check-subscription-status";
 import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
@@ -78,21 +77,7 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
     }
     
     setIsLoading(true);
-
-    const subStatus = await checkSubscriptionStatus({ userId: user.uid });
-
-    if (subStatus.action === 'REDIRECT_TO_PRICING') {
-      toast({
-        title: "Subscription Required",
-        description: `Your status is: ${subStatus.status}. Please upgrade your plan.`,
-        variant: "destructive",
-      });
-      router.push('/payment');
-      setIsLoading(false);
-      return;
-    }
     
-    // Proceed with verification if subscription is active
     let propertyIdentifier = '';
     if (values.verificationMethod === 'title') {
         propertyIdentifier = values.titleNumber || '';
@@ -116,13 +101,22 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
     try {
       const report = await verifyProperty(input);
       onVerify(report);
-    } catch (error) {
-      console.error("Verification failed:", error);
-      toast({
-        title: "Verification Failed",
-        description: "An unexpected error occurred during verification.",
-        variant: "destructive",
-      })
+    } catch (error: any) {
+      if (error.message.includes('SUBSCRIPTION_REQUIRED') || error.message.includes('SUBSCRIPTION_EXPIRED')) {
+        toast({
+          title: "Subscription Required",
+          description: `Your subscription is inactive. Please upgrade your plan.`,
+          variant: "destructive",
+        });
+        router.push('/payment');
+      } else {
+        console.error("Verification failed:", error);
+        toast({
+          title: "Verification Failed",
+          description: "An unexpected error occurred during verification.",
+          variant: "destructive",
+        });
+      }
     } finally {
         setIsLoading(false);
     }
@@ -336,3 +330,5 @@ export function VerificationForm({ onVerify, setIsLoading, isLoading }: Verifica
     </Card>
   );
 }
+
+    
